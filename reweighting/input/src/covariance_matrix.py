@@ -102,7 +102,12 @@ def cov_Rcpm(starless, star, kinematic_quantity, which_cross_sections_included):
 
     cov_Rcpm = Rcpm_derivatives @ cov_exp @ Rcpm_derivatives.T
 
-    print(cov_Rcpm)
+    rounded = np.zeros((5, 5))
+
+    for i in range(5):
+        for j in range(5):
+            rounded[i, j] = round(cov_Rcpm[i, j] * 10**6, 2)
+    print(rounded)
 
     cov_Rcpm_inv = inv(cov_Rcpm)
 

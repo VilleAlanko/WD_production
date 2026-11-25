@@ -45,13 +45,9 @@ for eta_lept_index in range(5):
 
         #normal -=sum(LOdata[pTD_index, :]) * 2.
 
-print(normal)
-
-        
-
-
 smallmc = np.array([11.65841617, 12.44684877, 11.04695346, 4.16169237, 0.75769082])
 normal = np.array([11.64387262, 12.45569112, 11.03653085, 4.15223348, 0.75066562])
+#normal = np.array([[11.64358993, 12.45515459, 11.03521986, 4.14861317, 0.74940631]])
 
 print(normal)
 

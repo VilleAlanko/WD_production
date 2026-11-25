@@ -6,7 +6,7 @@ from pathlib import Path
 QCD_order = "NLO"
 process = "W+c-"
 task = "scale_variation"
-PDF_set = "NNPDF40_nnlo_as_01180_charmasy"
+PDF_set = "CT18ANLO"
 num_err_members = 100
 # 0 (off), 0.1 -1 1
 mcvar = 0
@@ -33,19 +33,18 @@ if (task == "scale_variation"):
         vals_path = main_directory + "input/" + process + "/" + QCD_order + "/" + task + "/" + PDF_set + "mcvar/central/"
     else:
         exit(1)
-        
 
     for eta_lept_index in range(5):
         vals_list = []
 
-        for i in range(3):
+        for i in range(4):
             raw_vals = np.loadtxt(raw_vals_path + str(i) + "/" + filename_raw + str(eta_lept_index) + ".txt", skiprows=5)
-            
-            if (i != 1):
-                vals_list.append(raw_vals)
-            else:
-                raw_vals[:, 2] *= 1.
-                vals_list.append(raw_vals)
+	    
+            #if (i == 2):
+            #    for j in range(len(raw_vals)):
+            #        raw_vals[j] *= (1. + 0.2 * (j * 1.) / (len(raw_vals) * 1.))
+
+            vals_list.append(raw_vals)
 
         vals = np.concatenate(vals_list, axis=0)
 
@@ -58,7 +57,7 @@ if (task == "scale_variation"):
 
         file_path = Path(filename)
         file_path.parent.mkdir(parents=True, exist_ok=True)
-        
+
         np.savetxt(file_path, vals, delimiter=" ")
 
 if (task == "pdf_errs"):

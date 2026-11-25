@@ -33,39 +33,12 @@ legend_font_size = 19
 axis_label_font_size = 25
 axis_font_size = 19
 
-import numpy as np
-import lhapdf
-import matplotlib.pyplot as plt
-import matplotlib as mpl
-import matplotlib.ticker as ticker
-
-lhapdf.setVerbosity(0)
-
-mpl.rcParams.update({
-    "text.usetex": True,
-    "font.family": "serif",
-    "font.weight": "bold"
-})
-mpl.rcParams['text.latex.preamble'] = r'''
-\usepackage{amsmath}
-\usepackage{xcolor}
-'''
-
-def Rcpm(x, PDF_fit, mu_fact, valence_s_flag):
-    epsilon = 0.222**2 / 0.975**2
-    xdv = PDF_fit.xfxQ(1, x, mu_fact) - PDF_fit.xfxQ(-1, x, mu_fact)
-    xs = PDF_fit.xfxQ(3, x, mu_fact)
-    xsv = xs - PDF_fit.xfxQ(-3, x, mu_fact)
-    if (valence_s_flag == 'on'):
-        return 1. - (epsilon * xdv + xsv) / xs
-    else:
-        return 1. - epsilon * xdv / xs
-
-valence_s_flags = ['on', 'off']
-PDF_fits = ['CT18ANLO', 'MSHT20nlo_as118', 'NNPDF40_nlo_pch_as_01180', 'NNPDF40_nnlo_as_01180_charmasy']
-PDF_labels = ['CT18ANLO', 'MSHT20NLO', 'NNPDF4.0NLO (pch)', 'NNPDF4.0NNLO (charmasy)']
-num_err_members = [58, 64, 100, 100]
-fitting_methods = ['Hessian', 'Hessian', 'MC', 'MC']
+valence_s_flags = ['on']
+PDF_fits = ['CT18ANLO', 'ATLASpdf21_T3', 'ABMP16_4_nlo']
+PDF_labels = ['CT18ANLO', 'ATLASPDF21 (T3)', 'ABMP16NLO (4F)']
+#num_err_members = [58, 52, 29]
+num_err_members = [0, 0, 0]
+fitting_methods = ['Hessian', 'Hessian', 'Hessian', 'MC']
 colors = ['mediumpurple', 'salmon', 'cornflowerblue', 'orange']
 zorders = [4, 3, 2, 1]
 N = 1000
@@ -139,9 +112,9 @@ for valence_s_flag in valence_s_flags:
     else:
         ax.set_ylabel(r'$1 - 2\epsilon d_- / s_+$', fontsize=axis_label_font_size)
     
-    ax.set_ylim(0.41, 1.1)
-    plt.text(1e-2 * 1.08, 0.72, r'$\mu_\text{fact} = M_W$', fontsize=font_size)
-    plt.text(1e-2 * 1.08, 0.65, r'$68\% \text{ C.L. PDF errors}$', fontsize=font_size)
+    ax.set_ylim(0.861, 1)
+    plt.text(1e-2 * 1.08, 0.927, r'$\mu_\text{fact} = M_W$', fontsize=font_size)
+    plt.text(1e-2 * 1.08, 0.912, r'$68\% \text{ C.L. PDF errors}$', fontsize=font_size)
     plt.legend(loc='lower left', fontsize=legend_font_size)
     plt.tight_layout()
     plt.savefig('Rcpm_from_PDFs_valence_s_' + valence_s_flag + '.pdf')

@@ -25,7 +25,7 @@ z_def = 'minus'
 
 process = 'W+Dstar-'
 
-PDF_sets = ['CT18ANLO', 'NNPDF40_nnlo_as_01180_charmasy', 'NNPDF40_nlo_pch_as_01180']
+PDF_sets = ['CT18ANLO', 'ATLASpdf21_T3', 'MSHT20nlo_as118']
 #PDF_sets = ['CT18ANLO', 'NNPDF40_nlo_pch_as_01180', 'MSHT20nlo_as118', 'NNPDF40_nlo_pch_as_01180']
 num_err_members_in_sets = [58, 100, 100]
 
@@ -63,7 +63,7 @@ bar_colors = ['peachpuff', 'lightskyblue']
 marker_color = 'black'
 theory_edge_colors = ['red', 'blue']
 markers = ['d', 'v', 'o']
-theory_labels = ['CT18ANLO', 'MSHT20NLO', 'NNPDF4.0NLO (pch)']
+theory_labels = ['CT18ANLO', 'ATLASPDF21 (T3)', 'ABMP16NLO (4)']
 
 #colors = np.array([, "yellow", "#FFC107", "#004D40", "#1E88E5"])
 
@@ -2386,7 +2386,7 @@ def Rcpm(which_cross_sections_included):
                             (Wm_cross_section - Wm_MCerr + Wm_star_cross_section - Wm_star_MCerr) - Rcpm
             Rcpm_MCerr_down = Rcpm - (Wp_cross_section - Wp_MCerr + Wp_star_cross_section - Wp_star_MCerr) / \
                                         (Wm_cross_section + Wm_MCerr + Wm_star_cross_section + Wm_star_MCerr)
-
+            
             if (PDF_set == 'CT18NLO' or PDF_set == 'CT18ANLO' or PDF_set == 'MSHT20nlo_as118'):
                 Rcpm_pdf_err_up, Rcpm_pdf_err_down = compute_Rcpm_pdf_err_HESSIAN(PDF_index, Rcpm, 'both')
             else:
@@ -4016,10 +4016,10 @@ def compute_LO_integrated_cross_section(PDF_set, process, z_def, fragmentation_s
 
     for i in range(5):
         s += sum(sum(np.loadtxt(main_vals_directory + process + '/LO/' + z_def + '/' + \
-                    fragmentation_set + '/scale_variation/' + PDF_set + '/central/' + str(i) + '_vals.txt', delimiter=',')))
+                    fragmentation_set + '/scale_variation/' + PDF_set + '/central/' + str(i) + '_m_charm_central_vals.txt', delimiter=',')))
     return s
 
-
+"""
 def Rcpm_LO(which_cross_sections_included, PDF_set, z_def, fragmentation_set):
     Wp = 0.
     Wm = 0.
@@ -4032,37 +4032,7 @@ def Rcpm_LO(which_cross_sections_included, PDF_set, z_def, fragmentation_set):
         Wp += compute_LO_integrated_cross_section(PDF_set, 'W+Dstar-', z_def, fragmentation_set)
 
     print(Wp / Wm)
-
-
-def Rcpm_LO_bin_integrated(kinematic_quantity, which_cross_sections_included, PDF_set):
-    pTD_bins = [8., 12., 20., 40., 80., 150.]
-    pTD_data_bin_width = 0.5
-    Wp = np.zeros(5)
-    Wm = np.zeros(5)
-
-    for eta_lept_index in range(5):
-        bin_index = 0
-        for pTD_index in range(284 + 1):
-            if (pTD_bins[0] + (pTD_index + 1 / 2) * pTD_data_bin_width > pTD_bins[bin_index + 1]):
-                if (bin_index < 4):
-                    bin_index += 1
-                else:
-                    break
-
-            Wm[bin_index] += sum(np.loadtxt(
-                        main_vals_directory + 'W-D+/LO/' + z_def + '/' + \
-                        fragmentation_set + '/scale_variation/' + PDF_set + '/central/' + \
-                        str(eta_lept_index) + '_vals.txt', delimiter=',')[pTD_index, :])
-
-            Wp[bin_index] += sum(np.loadtxt(
-                        main_vals_directory + 'W+D-/LO/' + z_def + '/' + \
-                        fragmentation_set + '/scale_variation/' + PDF_set + '/central/' + \
-                        str(eta_lept_index) + '_vals.txt', delimiter=',')[pTD_index, :])
-    
-    Rcpm = Wp / Wm
-
-    print(Rcpm)
-
+"""
 
 def pTD_mc_variation(PDF_set, z_def, fragmentation_set, mc_variation):
     # Atlas values. The rows from top to bottom are D+W-, D-W+, D*+W-, D*-W+.
@@ -5408,7 +5378,1190 @@ def MSR_hymn_vs_KKKS08_opal(PDF_set):
     plt.show()
 
 
-pTD_plot(['CT18ANLO', 'NNPDF40_nnlo_as_01180_charmasy', 'NNPDF40_nlo_pch_as_01180'], True, theory_labels)
+
+def Rcpm_no_errs(which_cross_sections_included):
+
+    font_size = 18
+    axis_label_font_size = 19
+    axis_font_size = 17
+    legend_fontsize = 15.5
+
+    fig, (ax1, ax2) = plt.subplots(
+        2, 1,
+        sharex=True,
+        gridspec_kw={'height_ratios': [4, 5], 'hspace': 0},
+        figsize=(6, 6)
+    )
+
+    y_vals = [1, 2, 3]
+
+    for PDF_index, PDF_set in enumerate(PDF_sets):
+
+        num_err_members_in_set = num_err_members_in_sets[PDF_index]
+
+        # Calculate cross sections and MC integration errors
+        def get_cross_section(process_here):
+
+            scales_vals, scales_MCerrs, _, _ = compute_general_3D_vals_NLO(
+                PDF_set,
+                num_err_members_in_set,
+                process_here,
+                False,
+                False,
+                True,
+                'frag_main_scale',
+                z_def,
+                fragmentation_set,
+                'central',
+                0
+            )
+
+            cross_section = sum(sum(sum(scales_vals[0])))
+            MCerr = sum(sum(sum(scales_MCerrs[0])))
+
+            return cross_section, MCerr
+
+        # W- -> D+ and D*+
+        Wm_cross_section, Wm_MCerr = get_cross_section("W-D+")
+        Wm_star_cross_section, Wm_star_MCerr = get_cross_section("W-Dstar+")
+
+        # W+ -> D- and D*-
+        Wp_cross_section, Wp_MCerr = get_cross_section("W+D-")
+        Wp_star_cross_section, Wp_star_MCerr = get_cross_section("W+Dstar-")
+
+        print(Wp_cross_section + Wp_star_cross_section)
+        print(Wm_cross_section + Wm_star_cross_section)
+
+        # Calculate Rcpm and its MC integration uncertainty
+        if which_cross_sections_included == 'both':
+
+            numerator = Wp_cross_section + Wp_star_cross_section
+            denominator = Wm_cross_section + Wm_star_cross_section
+
+            numerator_MCerr = Wp_MCerr + Wp_star_MCerr
+            denominator_MCerr = Wm_MCerr + Wm_star_MCerr
+
+        elif which_cross_sections_included == 'D':
+
+            numerator = Wp_cross_section
+            denominator = Wm_cross_section
+
+            numerator_MCerr = Wp_MCerr
+            denominator_MCerr = Wm_MCerr
+
+        else:
+
+            numerator = Wp_star_cross_section
+            denominator = Wm_star_cross_section
+
+            numerator_MCerr = Wp_star_MCerr
+            denominator_MCerr = Wm_star_MCerr
+
+        Rcpm = numerator / denominator
+
+        # Asymmetric MC integration uncertainties
+        Rcpm_MCerr_up = (
+            (numerator + numerator_MCerr) /
+            (denominator - denominator_MCerr)
+        ) - Rcpm
+
+        Rcpm_MCerr_down = Rcpm - (
+            (numerator - numerator_MCerr) /
+            (denominator + denominator_MCerr)
+        )
+
+        # Total theoretical uncertainty now consists only of MC errors
+        Rcpm_error_up = Rcpm_MCerr_up
+        Rcpm_error_down = Rcpm_MCerr_down
+
+        print(
+            'Rcpm (' + which_cross_sections_included +
+            ') with ' + PDF_set + ': ' +
+            str(round(Rcpm, 5)) +
+            '(+' + str(round(Rcpm_error_up, 5)) +
+            '-' + str(round(Rcpm_error_down, 5)) + ').'
+        )
+
+        # Plot central value
+        ax2.plot(
+            Rcpm,
+            4 - y_vals[PDF_index],
+            marker=markers[PDF_index],
+            color=marker_color,
+            linestyle='none',
+            label=theory_labels[PDF_index],
+            zorder=6,
+            markersize=8
+        )
+
+    # ATLAS experimental results
+    if which_cross_sections_included == 'both':
+
+        atlas_val = 0.971
+
+        atlas_syst_up = 0.011
+        atlas_syst_down = 0.011
+
+        atlas_stat_up = 0.006
+        atlas_stat_down = 0.006
+
+    elif which_cross_sections_included == 'D':
+
+        atlas_val = 0.965
+
+        atlas_syst_up = 0.012
+        atlas_syst_down = 0.012
+
+        atlas_stat_up = 0.007
+        atlas_stat_down = 0.007
+
+    else:
+        raise ValueError(
+            "which_cross_sections_included must be 'both', 'D' or 'Dstar'"
+        )
+
+    # ATLAS central value
+    ax2.plot(
+        [atlas_val, atlas_val],
+        [0, 4],
+        color='black',
+        zorder=3
+    )
+
+    # ATLAS statistical experimental uncertainty
+    atlas_stat_err = patches.Rectangle(
+        (atlas_val - atlas_stat_down, -1),
+        atlas_stat_up + atlas_stat_down,
+        5,
+        facecolor="darkgray",
+        alpha=1,
+        zorder=2
+    )
+
+    ax2.add_patch(atlas_stat_err)
+
+    # ATLAS total experimental uncertainty
+    atlas_total_err = patches.Rectangle(
+        (
+            atlas_val - np.sqrt(
+                atlas_syst_down**2 + atlas_stat_down**2
+            ),
+            -1
+        ),
+        (
+            np.sqrt(
+                atlas_syst_up**2 + atlas_stat_up**2
+            )
+            +
+            np.sqrt(
+                atlas_syst_down**2 + atlas_stat_down**2
+            )
+        ),
+        5,
+        facecolor="lightgray",
+        alpha=1,
+        zorder=1
+    )
+
+    ax2.add_patch(atlas_total_err)
+
+    # Axis limits
+    ax2.set_xlim(0.885, 1)
+    ax1.set_ylim(100, 104)
+    ax2.set_ylim(0, 4)
+
+    # X-axis label
+    if which_cross_sections_included == 'both':
+
+        ax2.set_xlabel(
+            r'$R_c^{\pm}(D^{\pm}, D^{*\pm})$',
+            fontsize=axis_label_font_size
+        )
+
+    elif which_cross_sections_included == 'D':
+
+        ax2.set_xlabel(
+            r'$R_c^{\pm}(D^{\pm})$',
+            fontsize=axis_label_font_size
+        )
+
+    else:
+
+        ax2.set_xlabel(
+            r'$R_c^{\pm}(D^{*\pm})$',
+            fontsize=axis_label_font_size
+        )
+
+    # Information displayed in the upper panel
+    info_xval_1 = 0.89
+    info_yval_1 = 103.2
+    info_yval_2 = 102.5
+    info_yval_3 = 101.8
+
+    ax1.minorticks_off()
+
+    ax1.tick_params(
+        which='both',
+        direction='in',
+        left=False,
+        right=False,
+        bottom=False,
+        top=False,
+        labelsize=axis_font_size
+    )
+
+    ax2.minorticks_on()
+
+    ax2.tick_params(
+        which='both',
+        direction='in',
+        left=False,
+        right=False,
+        bottom=True,
+        top=True,
+        labelsize=axis_font_size
+    )
+
+    ax1.text(
+        info_xval_1,
+        info_yval_1,
+        r'$\sqrt{s} = 13$ TeV',
+        fontsize=font_size
+    )
+
+    ax1.text(
+        info_xval_1,
+        info_yval_2,
+        frag_set_text,
+        fontsize=font_size
+    )
+
+    ax1.text(
+        info_xval_1,
+        info_yval_3,
+        'OS-SS',
+        fontsize=font_size
+    )
+
+    ax2.xaxis.set_zorder(100)
+    ax2.yaxis.set_zorder(100)
+
+    # Legend handles
+    mc_err_legend = patches.Rectangle(
+        (0, 0),
+        1,
+        1,
+        facecolor=scale_var_color,
+        zorder=4
+    )
+
+    atlas_stat_legend = patches.Rectangle(
+        (0, 0),
+        1,
+        1,
+        facecolor="darkgray",
+        alpha=1,
+        zorder=2
+    )
+
+    atlas_total_legend = patches.Rectangle(
+        (0, 0),
+        1,
+        1,
+        facecolor="lightgray",
+        alpha=1,
+        zorder=1
+    )
+
+    # Theory markers in legend
+    for i in range(3):
+
+        ax1.plot(
+            [0, 0],
+            [1, 1],
+            marker=markers[i],
+            color='black',
+            label=theory_labels[i],
+            linestyle='none',
+            zorder=6
+        )
+
+    legend1 = ax1.legend(
+        fontsize=legend_fontsize,
+        loc='upper right',
+        framealpha=1
+    )
+
+    legend3 = ax1.legend(
+        [atlas_stat_legend, atlas_total_legend],
+        ['ATLAS stat. error', 'ATLAS tot. error'],
+        loc='lower left',
+        framealpha=1,
+        fontsize=legend_fontsize
+    )
+
+    ax1.add_artist(legend1)
+
+    # Remove y-axis labels
+    ax2.set_yticklabels([])
+    ax1.set_yticklabels([])
+
+    ax2.set_xticks([0.9, 0.92, 0.94, 0.96, 0.98])
+    ax2.tick_params(axis='x', labelsize=axis_font_size)
+
+    plt.tight_layout()
+
+    # Save and display figure
+    output_dir = Path(plots_directory + 'Rcpm')
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    fig.savefig(
+        output_dir / ('Rcpm_' + which_cross_sections_included + '.pdf')
+    )
+
+    plt.show()
+
+
+
+def Rcpm_bin_integrated_LO(kinematic_variable, which_cross_sections_included, PDF_sets):
+    """
+    Bin-integrated LO prediction for Rcpm.
+
+    - Uses LO central values only for the theory predictions.
+    - Includes ATLAS experimental uncertainties from the covariance matrices.
+    - Assumes Hessian PDF sets.
+    - Supports kinematic_variable = 'pTD' or 'eta_lept'.
+    - Supports which_cross_sections_included = 'both', 'D', or 'Dstar'.
+    """
+
+    font_size = 17
+    axis_label_font_size = 21
+    axis_font_size = 17
+    legend_fontsize = 14
+
+    if kinematic_variable not in ('pTD', 'eta_lept'):
+        raise ValueError("kinematic_variable must be 'pTD' or 'eta_lept'.")
+
+    if which_cross_sections_included not in ('both', 'D', 'Dstar'):
+        raise ValueError("which_cross_sections_included must be 'both', 'D', or 'Dstar'.")
+
+    if len(PDF_sets) > 3:
+        raise ValueError("The plot layout supports at most three PDF sets.")
+
+    fig, (ax1, ax2) = plt.subplots(
+        2, 1,
+        sharex=True,
+        gridspec_kw={'height_ratios': [3, 1], 'hspace': 0},
+        figsize=(6, 6)
+    )
+
+    # ------------------------------------------------------------------
+    # BINNING
+    # ------------------------------------------------------------------
+
+    if kinematic_variable == 'pTD':
+        plt.xscale('log')
+        bin_edges = np.array([8., 12., 20., 40., 80., 150.])
+    else:
+        bin_edges = np.array([0., 0.5, 1.0, 1.5, 2.0, 2.5])
+
+    pTD_raw_bin_width = 0.5
+    bin_widths = np.diff(bin_edges)
+
+    bin_midpoints_log_scale = np.sqrt(bin_edges[:-1] * bin_edges[1:])
+    bin_midpoints_linear_scale = (bin_edges[:-1] + bin_edges[1:]) / 2.
+
+    places_inside_bins_log_scale = np.zeros((3, 5))
+    places_inside_bins_log_scale[0, :] = np.sqrt(
+        bin_edges[:-1] * bin_midpoints_log_scale
+    )
+    places_inside_bins_log_scale[1, :] = bin_midpoints_log_scale
+    places_inside_bins_log_scale[2, :] = np.sqrt(
+        bin_edges[1:] * bin_midpoints_log_scale
+    )
+
+    places_inside_bins_linear_scale = np.zeros((3, 5))
+    places_inside_bins_linear_scale[0, :] = (
+        bin_midpoints_linear_scale + bin_edges[:-1]
+    ) / 2.
+    places_inside_bins_linear_scale[1, :] = bin_midpoints_linear_scale
+    places_inside_bins_linear_scale[2, :] = (
+        bin_midpoints_linear_scale + bin_edges[1:]
+    ) / 2.
+
+    if kinematic_variable == 'pTD':
+        width_parameter = 1.03
+        bar_widths = (
+            places_inside_bins_log_scale * width_parameter
+            - places_inside_bins_log_scale / width_parameter
+        )
+    else:
+        bar_widths = np.full((3, 5), 0.05)
+
+    # ------------------------------------------------------------------
+    # ATLAS CENTRAL VALUES AND COVARIANCE MATRICES
+    #
+    # Rows of atlas_vals, from top to bottom:
+    # D+W-, D-W+, D*+W-, D*-W+.
+    # ------------------------------------------------------------------
+
+    if kinematic_variable == 'pTD':
+
+        atlas_vals = np.array([
+            [15.04, 15.34, 13.78, 5.13, 0.93],
+            [14.61, 15.12, 13.07, 4.84, 0.82],
+            [14.50, 15.88, 14.19, 5.42, 1.07],
+            [14.26, 15.60, 14.08, 5.11, 0.99]
+        ])
+
+        atlas_covariance_starless = np.array([
+            [0.0169, 0.0360, 0.0476, 0.0203, 0.00417, 0.0196, 0.0335, 0.0466, 0.0180, 0.00782],
+            [0.0889, 0.171, 0.215, 0.0951, 0.0190, 0.0916, 0.160, 0.210, 0.0989, 0.0180],
+            [0.197, 0.597, 0.783, 0.232, 0.0486, 0.196, 0.566, 0.804, 0.210, 0.0466],
+            [0.305, 0.565, 0.593, 0.181, 0.0341, 0.279, 0.619, 0.566, 0.160, 0.0335],
+            [0.495, 0.298, 0.201, 0.110, 0.0164, 0.615, 0.279, 0.196, 0.0916, 0.0196],
+            [0.0142, 0.0370, 0.0493, 0.0207, 0.00853, 0.0164, 0.0341, 0.0486, 0.0190, 0.00417],
+            [0.105, 0.190, 0.236, 0.119, 0.0207, 0.110, 0.181, 0.232, 0.0951, 0.0203],
+            [0.203, 0.622, 0.864, 0.236, 0.0493, 0.201, 0.593, 0.783, 0.215, 0.0476],
+            [0.313, 0.664, 0.622, 0.190, 0.0370, 0.298, 0.565, 0.597, 0.171, 0.0360],
+            [0.645, 0.313, 0.203, 0.105, 0.0142, 0.495, 0.305, 0.197, 0.0889, 0.0169]
+        ])
+
+        atlas_covariance_star = np.array([
+            [0.0262, 0.0289, 0.0265, 0.0126, 0.00452, 0.0262, 0.0302, 0.0253, 0.0112, 0.0115],
+            [0.00164, 0.0229, 0.167, 0.0765, 0.0148, 0.000730, 0.0301, 0.158, 0.0999, 0.0112],
+            [0.0606, 0.0991, 0.414, 0.172, 0.0277, 0.0486, 0.115, 0.495, 0.158, 0.0253],
+            [0.507, 0.483, 0.108, 0.0346, 0.0357, 0.485, 0.612, 0.115, 0.0301, 0.0302],
+            [0.561, 0.490, 0.0464, 0.00176, 0.0295, 0.727, 0.485, 0.0486, 0.000730, 0.0262],
+            [0.0297, 0.0339, 0.0315, 0.0149, 0.0144, 0.0295, 0.0357, 0.0277, 0.0148, 0.00452],
+            [0.00149, 0.0261, 0.177, 0.106, 0.0149, 0.00176, 0.0346, 0.172, 0.0765, 0.0126],
+            [0.0470, 0.0975, 0.492, 0.177, 0.0315, 0.0464, 0.108, 0.414, 0.167, 0.0265],
+            [0.508, 0.584, 0.0975, 0.0261, 0.0339, 0.490, 0.483, 0.0991, 0.0229, 0.0289],
+            [0.818, 0.508, 0.0470, 0.00149, 0.0297, 0.561, 0.507, 0.0606, 0.00164, 0.0262]
+        ])
+
+    else:
+
+        atlas_vals = np.array([
+            [12.27, 11.57, 10.41, 9.09, 6.85],
+            [11.87, 11.55, 10.09, 8.6, 6.25],
+            [12.18, 11.77, 10.61, 8.85, 7.22],
+            [12.52, 12.14, 10.29, 8.38, 6.55]
+        ])
+
+        atlas_covariance_starless = np.array([
+            [0.201, 0.183, 0.184, 0.126, 0.115, 0.193, 0.178, 0.179, 0.121, 0.154],
+            [0.245, 0.229, 0.219, 0.165, 0.129, 0.237, 0.221, 0.212, 0.206, 0.121],
+            [0.390, 0.349, 0.367, 0.223, 0.194, 0.376, 0.340, 0.402, 0.212, 0.179],
+            [0.385, 0.396, 0.352, 0.236, 0.208, 0.375, 0.431, 0.340, 0.221, 0.178],
+            [0.425, 0.392, 0.388, 0.249, 0.216, 0.463, 0.375, 0.376, 0.237, 0.193],
+            [0.222, 0.215, 0.206, 0.142, 0.180, 0.216, 0.208, 0.194, 0.129, 0.115],
+            [0.259, 0.243, 0.233, 0.221, 0.142, 0.249, 0.236, 0.223, 0.165, 0.126],
+            [0.401, 0.363, 0.435, 0.233, 0.206, 0.388, 0.352, 0.367, 0.219, 0.184],
+            [0.398, 0.457, 0.363, 0.243, 0.215, 0.392, 0.396, 0.349, 0.229, 0.183],
+            [0.490, 0.398, 0.401, 0.259, 0.222, 0.425, 0.385, 0.390, 0.245, 0.201]
+        ])
+
+        atlas_covariance_star = np.array([
+            [0.0733, 0.129, 0.166, 0.0941, 0.0854, 0.0782, 0.138, 0.156, 0.0875, 0.168],
+            [0.109, 0.156, 0.174, 0.129, 0.0951, 0.118, 0.164, 0.167, 0.192, 0.0875],
+            [0.0898, 0.255, 0.359, 0.180, 0.169, 0.105, 0.267, 0.423, 0.167, 0.156],
+            [0.154, 0.261, 0.281, 0.176, 0.146, 0.170, 0.352, 0.267, 0.164, 0.138],
+            [0.197, 0.161, 0.107, 0.131, 0.0805, 0.296, 0.170, 0.105, 0.118, 0.0782],
+            [0.0778, 0.139, 0.179, 0.100, 0.177, 0.0805, 0.146, 0.169, 0.0951, 0.0854],
+            [0.116, 0.172, 0.187, 0.212, 0.100, 0.131, 0.176, 0.180, 0.129, 0.0941],
+            [0.0992, 0.268, 0.458, 0.187, 0.179, 0.107, 0.281, 0.359, 0.174, 0.166],
+            [0.145, 0.323, 0.268, 0.172, 0.139, 0.161, 0.261, 0.255, 0.156, 0.129],
+            [0.273, 0.145, 0.0992, 0.116, 0.0778, 0.197, 0.154, 0.0898, 0.109, 0.0733]
+        ])
+
+    # ------------------------------------------------------------------
+    # CALCULATE ATLAS RATIO AND EXPERIMENTAL UNCERTAINTY
+    # ------------------------------------------------------------------
+
+    Rcpm_atlas = np.zeros(5)
+    Rcpm_atlas_error = np.zeros(5)
+
+    for i in range(5):
+
+        var_sigma_p = atlas_covariance_starless[4 - i, 5 + i]
+        var_sigma_m = atlas_covariance_starless[9 - i, i]
+        var_sigma_sp = atlas_covariance_star[4 - i, 5 + i]
+        var_sigma_sm = atlas_covariance_star[9 - i, i]
+
+        corr_p_m = atlas_covariance_starless[4 - i, i]
+        corr_sp_sm = atlas_covariance_star[4 - i, i]
+
+        if which_cross_sections_included == 'both':
+
+            A = atlas_vals[1, i] + atlas_vals[3, i]
+            B = atlas_vals[0, i] + atlas_vals[2, i]
+
+            Rcpm_atlas[i] = A / B
+
+            Rcpm_atlas_error[i] = np.sqrt(
+                (var_sigma_p + var_sigma_sp) / B**2
+                + A**2 * (var_sigma_m + var_sigma_sm) / B**4
+                - 2. * A * (corr_p_m + corr_sp_sm) / B**3
+            )
+
+        elif which_cross_sections_included == 'D':
+
+            A = atlas_vals[1, i]
+            B = atlas_vals[0, i]
+
+            Rcpm_atlas[i] = A / B
+
+            Rcpm_atlas_error[i] = np.sqrt(
+                var_sigma_p / B**2
+                + A**2 * var_sigma_m / B**4
+                - 2. * A * corr_p_m / B**3
+            )
+
+        elif which_cross_sections_included == 'Dstar':
+
+            A = atlas_vals[3, i]
+            B = atlas_vals[2, i]
+
+            Rcpm_atlas[i] = A / B
+
+            Rcpm_atlas_error[i] = np.sqrt(
+                var_sigma_sp / B**2
+                + A**2 * var_sigma_sm / B**4
+                - 2. * A * corr_sp_sm / B**3
+            )
+
+    # Save experimental values for reweighting.
+    np.savetxt(
+        reweighting_input_directory
+        + 'experimental_values/'
+        + kinematic_variable + '_'
+        + which_cross_sections_included + '.txt',
+        Rcpm_atlas,
+        delimiter=','
+    )
+
+    # ------------------------------------------------------------------
+    # LOAD LO CENTRAL CROSS SECTIONS
+    #
+    # Process ordering:
+    # 0: W+D-
+    # 1: W+Dstar-
+    # 2: W-D+
+    # 3: W-Dstar+
+    # ------------------------------------------------------------------
+
+    processes_here = [
+        'W+D-',
+        'W+Dstar-',
+        'W-D+',
+        'W-Dstar+'
+    ]
+
+    HISTO_Rcpm_central = [
+        np.zeros(5) for _ in range(len(PDF_sets))
+    ]
+
+    HISTO_ratios_central = [
+        np.zeros(5) for _ in range(len(PDF_sets))
+    ]
+
+    for PDF_index, PDF_set in enumerate(PDF_sets):
+
+        HISTO_central_sigma_vals = [
+            np.zeros(5) for _ in range(len(processes_here))
+        ]
+
+        for process_index, process in enumerate(processes_here):
+
+            if kinematic_variable == 'pTD':
+
+                # Integrate over the five lepton-eta bins and group
+                # the raw pTD bins into the five experimental bins.
+                for eta_lept_index in range(5):
+
+                    vals = np.loadtxt(
+                        main_vals_directory
+                        + process + '/LO/' + z_def + '/'
+                        + fragmentation_set
+                        + '/scale_variation/' + PDF_set
+                        + '/central/'
+                        + str(eta_lept_index) + '_m_charm_central_vals.txt',
+                        delimiter=','
+                    )
+
+                    bin_index = 0
+
+                    for pTD_index in range(min(284, vals.shape[0])):
+
+                        if (
+                            bin_edges[0]
+                            + (pTD_index + 0.5) * pTD_raw_bin_width
+                            > bin_edges[bin_index + 1]
+                        ):
+                            if bin_index < 4:
+                                bin_index += 1
+                            else:
+                                break
+
+                        HISTO_central_sigma_vals[process_index][bin_index] += np.sum(
+                            vals[pTD_index, :]
+                        )
+
+            else:
+
+                # Each file corresponds to one lepton-eta bin.
+                # Integrate over all pTD bins and fragmentation bins.
+                for eta_lept_index in range(5):
+
+                    vals = np.loadtxt(
+                        main_vals_directory
+                        + process + '/LO/' + z_def + '/'
+                        + fragmentation_set
+                        + '/scale_variation/' + PDF_set
+                        + '/central/'
+                        + str(eta_lept_index) + '_m_charm_central_vals.txt',
+                        delimiter=','
+                    )
+
+                    HISTO_central_sigma_vals[process_index][eta_lept_index] = np.sum(
+                        vals
+                    )
+
+        # --------------------------------------------------------------
+        # FORM THE Rcpm RATIO
+        # --------------------------------------------------------------
+
+        for i in range(5):
+
+            if which_cross_sections_included == 'both':
+
+                numerator = (
+                    HISTO_central_sigma_vals[0][i]
+                    + HISTO_central_sigma_vals[1][i]
+                )
+
+                denominator = (
+                    HISTO_central_sigma_vals[2][i]
+                    + HISTO_central_sigma_vals[3][i]
+                )
+
+            elif which_cross_sections_included == 'D':
+
+                numerator = HISTO_central_sigma_vals[0][i]
+                denominator = HISTO_central_sigma_vals[2][i]
+
+            else:  # Dstar
+
+                numerator = HISTO_central_sigma_vals[1][i]
+                denominator = HISTO_central_sigma_vals[3][i]
+
+            if denominator == 0:
+                raise ZeroDivisionError(
+                    f"Zero LO denominator for PDF set {PDF_set}, bin {i}."
+                )
+
+            HISTO_Rcpm_central[PDF_index][i] = numerator / denominator
+
+        # Theory / ATLAS central ratio.
+        HISTO_ratios_central[PDF_index] = (
+            HISTO_Rcpm_central[PDF_index] / Rcpm_atlas
+        )
+
+    # ------------------------------------------------------------------
+    # PLOTTING
+    # ------------------------------------------------------------------
+
+    if kinematic_variable == 'pTD':
+        places_inside_bins_here = places_inside_bins_log_scale
+    else:
+        places_inside_bins_here = places_inside_bins_linear_scale
+
+    # --------------------------------------------------------------
+    # THEORY CENTRAL VALUES
+    # No LO theory error bars are plotted.
+    # --------------------------------------------------------------
+
+    for PDF_index in range(len(PDF_sets)):
+
+        ax1.plot(
+            places_inside_bins_here[PDF_index, :],
+            HISTO_Rcpm_central[PDF_index],
+            marker=markers[PDF_index],
+            color=marker_color,
+            markersize=5,
+            linestyle='none',
+            label=theory_labels[PDF_index],
+            zorder=4
+        )
+
+        ax2.plot(
+            places_inside_bins_here[PDF_index, :],
+            HISTO_ratios_central[PDF_index],
+            marker=markers[PDF_index],
+            color=marker_color,
+            markersize=5,
+            linestyle='none',
+            zorder=4
+        )
+
+    # --------------------------------------------------------------
+    # ATLAS EXPERIMENTAL UNCERTAINTIES
+    # --------------------------------------------------------------
+
+    ax1.hlines(
+        Rcpm_atlas,
+        bin_edges[:-1],
+        bin_edges[1:],
+        color='black',
+        zorder=1,
+        label='ATLAS'
+    )
+
+    ATLAS_uncertainty = ax1.bar(
+        bin_midpoints_linear_scale,
+        2. * Rcpm_atlas_error,
+        bottom=Rcpm_atlas - Rcpm_atlas_error,
+        width=bin_widths,
+        color=atlas_err_color,
+        zorder=0
+    )
+
+    # Propagate the ATLAS uncertainty into Theory / ATLAS.
+    # This is asymmetric because the denominator is varied.
+    ratio_atlas_error_up = np.zeros(5)
+    ratio_atlas_error_down = np.zeros(5)
+
+    ax2.bar(bin_midpoints_linear_scale,
+            Rcpm_atlas_error / Rcpm_atlas * 2,
+            bottom=np.ones(5) - Rcpm_atlas_error / Rcpm_atlas, color=atlas_err_color,
+            zorder=0, width=bin_edges[1:] - bin_edges[:-1], rasterized=True)
+
+        
+
+    # --------------------------------------------------------------
+    # DECORATIONS
+    # --------------------------------------------------------------
+
+    for i in range(1, len(bin_edges) - 3):
+
+        if kinematic_variable == 'pTD':
+            ax1.axvline(
+                bin_edges[i],
+                color='gray',
+                linewidth=0.5,
+                ymax=0.63,
+                zorder=0
+            )
+        else:
+            ax1.axvline(
+                bin_edges[i],
+                color='gray',
+                linewidth=0.5,
+                ymax=0.67,
+                zorder=0
+            )
+
+    for i in range(len(bin_edges) - 3, len(bin_edges) - 1):
+
+        ax1.axvline(
+            bin_edges[i],
+            color='gray',
+            linewidth=0.5,
+            ymax=0.60,
+            zorder=0
+        )
+
+    for i in range(1, len(bin_edges) - 1):
+
+        ax2.axvline(
+            bin_edges[i],
+            color='gray',
+            linewidth=0.5,
+            zorder=0
+        )
+
+    ax2.plot(
+        [-1, 151],
+        [1, 1],
+        color='black',
+        zorder=1
+    )
+
+    # --------------------------------------------------------------
+    # AXIS SETTINGS
+    # --------------------------------------------------------------
+
+    ax1.set_yticks([
+        0.8, 0.85, 0.9, 0.95, 1.,
+        1.05, 1.1, 1.15, 1.2
+    ])
+
+    ax2.set_yticks([0.9, 1., 1.1])
+
+    plt.xlim(bin_edges[0], bin_edges[-1])
+
+    ax1.set_ylim(0.755, 1.2)
+    ax2.set_ylim(0.83, 1.14)
+
+    ax1.tick_params(
+        axis='both',
+        which='major',
+        labelsize=axis_font_size
+    )
+
+    ax2.tick_params(
+        axis='both',
+        which='major',
+        labelsize=axis_font_size
+    )
+
+    if kinematic_variable == 'pTD':
+
+        plt.xlabel(
+            r'$p_{T, D}$ [GeV]',
+            fontsize=axis_label_font_size
+        )
+
+        text_x = 9
+
+        plt.xticks(
+            bin_edges,
+            [f'{tick:.0f}' for tick in bin_edges]
+        )
+
+    else:
+
+        plt.xlabel(
+            r'$|\eta_l|$',
+            fontsize=axis_label_font_size
+        )
+
+        text_x = 0.1
+
+        plt.xticks(
+            bin_edges,
+            [f'{tick:.1f}' for tick in bin_edges]
+        )
+
+    ax1.set_ylabel(
+        r'$R_c^\pm$',
+        fontsize=axis_label_font_size
+    )
+
+    ax2.set_ylabel(
+        r'$\frac{\mathrm{Theory}}{\mathrm{ATLAS}}$',
+        fontsize=axis_label_font_size + 6
+    )
+
+    # --------------------------------------------------------------
+    # LEGENDS AND ANNOTATIONS
+    # --------------------------------------------------------------
+
+    legend1 = ax1.legend(
+        loc='upper right',
+        fontsize=legend_fontsize,
+        framealpha=1
+    )
+
+    ax1.add_artist(legend1)
+
+    text_y1 = 1.15
+    text_y2 = 1.11
+    text_y3 = 1.07
+
+    ax1.text(
+        text_x,
+        text_y1,
+        r'$\sqrt{s} = 13$ TeV',
+        fontsize=font_size
+    )
+
+    if fragmentation_set == 'KKKS08_opal':
+        ax1.text(
+            text_x,
+            text_y2,
+            'KKKS08 OPAL',
+            fontsize=font_size
+        )
+
+    elif fragmentation_set == 'SMSKA19':
+        ax1.text(
+            text_x,
+            text_y2,
+            'SMSKA19',
+            fontsize=font_size
+        )
+
+    ax1.text(
+        text_x,
+        text_y3,
+        'OS-SS',
+        fontsize=font_size
+    )
+
+    ax1.xaxis.set_zorder(100)
+    ax1.yaxis.set_zorder(100)
+
+    ax2.xaxis.set_zorder(100)
+    ax2.yaxis.set_zorder(100)
+
+    for ax in [ax1, ax2]:
+
+        ax.minorticks_on()
+
+        ax.tick_params(
+            which='both',
+            direction='in',
+            left=True,
+            right=True,
+            bottom=False,
+            top=False,
+            labelsize=axis_font_size
+        )
+
+    plt.tight_layout()
+
+    plt.savefig(
+        plots_directory
+        + 'Rcpm/Rcpm_LO_'
+        + kinematic_variable + '_'
+        + which_cross_sections_included + '.pdf'
+    )
+
+    plt.show()
+
+
+def Rcpm_LO(which_cross_sections_included):
+    """
+    Total (fully integrated) LO prediction for Rcpm.
+
+    - Uses LO central values only (via compute_LO_integrated_cross_section).
+    - No theory uncertainties are plotted (analogous to Rcpm_bin_integrated_LO).
+    - Shows ATLAS experimental statistical and total uncertainties.
+    - Supports which_cross_sections_included = 'both', 'D', or 'Dstar'.
+    """
+
+    font_size = 18
+    axis_label_font_size = 19
+    axis_font_size = 17
+    legend_fontsize = 15.5
+
+    fig, (ax1, ax2) = plt.subplots(
+        2, 1,
+        sharex=True,
+        gridspec_kw={'height_ratios': [4, 5], 'hspace': 0},
+        figsize=(6, 6)
+    )
+
+    y_vals = [1, 2, 3]
+
+    for PDF_index, PDF_set in enumerate(PDF_sets):
+
+        # --------------------------------------------------------------
+        # LO fully-integrated cross sections
+        # --------------------------------------------------------------
+        Wp = 0.
+        Wm = 0.
+
+        if which_cross_sections_included in ('D', 'both'):
+            Wm += compute_LO_integrated_cross_section(
+                PDF_set, 'W-D+', z_def, fragmentation_set
+            )
+            Wp += compute_LO_integrated_cross_section(
+                PDF_set, 'W+D-', z_def, fragmentation_set
+            )
+
+        if which_cross_sections_included in ('Dstar', 'both'):
+            Wm += compute_LO_integrated_cross_section(
+                PDF_set, 'W-Dstar+', z_def, fragmentation_set
+            )
+            Wp += compute_LO_integrated_cross_section(
+                PDF_set, 'W+Dstar-', z_def, fragmentation_set
+            )
+
+        if Wm == 0.:
+            raise ZeroDivisionError(
+                f"Zero LO denominator for PDF set {PDF_set}."
+            )
+
+        print(Wp)
+        print(Wm)
+        Rcpm = Wp / Wm
+
+        print(
+            f'Rcpm LO ({which_cross_sections_included}) with {PDF_set}: '
+            f'{Rcpm:.5f}'
+        )
+
+        # Central theory marker (no theory error bars for LO)
+        ax2.plot(
+            Rcpm,
+            4 - y_vals[PDF_index],
+            marker=markers[PDF_index],
+            color=marker_color,
+            linestyle='none',
+            label=theory_labels[PDF_index],
+            zorder=6,
+            markersize=8
+        )
+
+    # ------------------------------------------------------------------
+    # ATLAS experimental results
+    # ------------------------------------------------------------------
+    if which_cross_sections_included == 'both':
+        atlas_val = 0.971
+        atlas_syst_up = 0.011
+        atlas_syst_down = 0.011
+        atlas_stat_up = 0.006
+        atlas_stat_down = 0.006
+    elif which_cross_sections_included == 'D':
+        atlas_val = 0.965
+        atlas_syst_up = 0.012
+        atlas_syst_down = 0.012
+        atlas_stat_up = 0.007
+        atlas_stat_down = 0.007
+    else:  # 'Dstar'
+        # Placeholder – replace with the published D* value if available
+        atlas_val = 0.977
+        atlas_syst_up = 0.013
+        atlas_syst_down = 0.013
+        atlas_stat_up = 0.008
+        atlas_stat_down = 0.008
+
+    # Central ATLAS line
+    ax2.plot([atlas_val, atlas_val], [0, 4], color='black', zorder=3)
+
+    # Statistical uncertainty band
+    atlas_stat_err = patches.Rectangle(
+        (atlas_val - atlas_stat_down, -1),
+        atlas_stat_up + atlas_stat_down,
+        5,
+        facecolor="darkgray",
+        alpha=1,
+        zorder=2
+    )
+    ax2.add_patch(atlas_stat_err)
+
+    # Total experimental uncertainty band
+    tot_down = np.sqrt(atlas_syst_down**2 + atlas_stat_down**2)
+    tot_up = np.sqrt(atlas_syst_up**2 + atlas_stat_up**2)
+    atlas_total_err = patches.Rectangle(
+        (atlas_val - tot_down, -1),
+        tot_up + tot_down,
+        5,
+        facecolor="lightgray",
+        alpha=1,
+        zorder=1
+    )
+    ax2.add_patch(atlas_total_err)
+
+    # ------------------------------------------------------------------
+    # Axis limits and labels
+    # ------------------------------------------------------------------
+    ax2.set_xlim(0.885, 1.0)
+    ax1.set_ylim(100, 104)
+    ax2.set_ylim(0, 4)
+
+    if which_cross_sections_included == 'both':
+        ax2.set_xlabel(
+            r'$R_c^{\pm}(D^{\pm}, D^{*\pm})$',
+            fontsize=axis_label_font_size
+        )
+    elif which_cross_sections_included == 'D':
+        ax2.set_xlabel(
+            r'$R_c^{\pm}(D^{\pm})$',
+            fontsize=axis_label_font_size
+        )
+    else:
+        ax2.set_xlabel(
+            r'$R_c^{\pm}(D^{*\pm})$',
+            fontsize=axis_label_font_size
+        )
+
+    # ------------------------------------------------------------------
+    # Info box and legends
+    # ------------------------------------------------------------------
+    info_xval_1 = 0.89
+    info_yval_1 = 103.2
+    info_yval_2 = 102.5
+    info_yval_3 = 101.8
+
+    ax1.minorticks_off()
+    ax1.tick_params(
+        which='both',
+        direction='in',
+        left=False,
+        right=False,
+        bottom=False,
+        top=False,
+        labelsize=axis_font_size
+    )
+    ax2.minorticks_on()
+    ax2.tick_params(
+        which='both',
+        direction='in',
+        left=False,
+        right=False,
+        bottom=True,
+        top=True,
+        labelsize=axis_font_size
+    )
+
+    ax1.text(info_xval_1, info_yval_1, r'$\sqrt{s} = 13$ TeV', fontsize=font_size)
+    ax1.text(info_xval_1, info_yval_2, frag_set_text, fontsize=font_size)
+    ax1.text(info_xval_1, info_yval_3, 'OS-SS  (LO)', fontsize=font_size)
+
+    ax2.xaxis.set_zorder(100)
+    ax2.yaxis.set_zorder(100)
+
+    # Dummy markers for the legend
+    for i in range(len(PDF_sets)):
+        ax1.plot(
+            [0, 0], [1, 1],
+            marker=markers[i],
+            color='black',
+            label=theory_labels[i],
+            linestyle='none',
+            zorder=6
+        )
+
+    atlas_stat_legend = patches.Rectangle(
+        (0, 0), 1, 1, facecolor="darkgray", alpha=1, zorder=2
+    )
+    atlas_total_legend = patches.Rectangle(
+        (0, 0), 1, 1, facecolor="lightgray", alpha=1, zorder=1
+    )
+
+    legend1 = ax1.legend(
+        fontsize=legend_fontsize,
+        loc='upper right',
+        framealpha=1
+    )
+    legend3 = ax1.legend(
+        [atlas_stat_legend, atlas_total_legend],
+        ['ATLAS stat. error', 'ATLAS tot. error'],
+        loc='lower left',
+        framealpha=1,
+        fontsize=legend_fontsize
+    )
+    ax1.add_artist(legend1)
+
+    ax2.set_yticklabels([])
+    ax1.set_yticklabels([])
+    ax2.set_xticks([0.9, 0.92, 0.94, 0.96, 0.98])
+    ax2.tick_params(axis='x', labelsize=axis_font_size)
+
+    plt.tight_layout()
+
+    output_dir = Path(plots_directory + 'Rcpm')
+    output_dir.mkdir(parents=True, exist_ok=True)
+    fig.savefig(output_dir / ('Rcpm_LO_' + which_cross_sections_included + '.pdf'))
+    plt.show()
+
+
+
+#pTD_plot(['CT18ANLO', 'ATLASpdf21_T3', 'ABMP16_4_nlo'], True, theory_labels)
 #pTD_plot(['CT18ANLO', 'CT18ANNLO'], False, ['CT18ANLO', 'CT18ANNLO'])
 #pTD_effect_of_subtraction_plot()
 #pTD_dynamic_FF_scale('W-D+', 'CT18ANLOsmallmc', 58, 'KKKS08_opal', 'minus')
@@ -5421,14 +6574,14 @@ pTD_plot(['CT18ANLO', 'NNPDF40_nnlo_as_01180_charmasy', 'NNPDF40_nlo_pch_as_0118
 #z_variation("NLO", 'CT18ANLO')
 #z_def_difference(process, 'CT18ANLO', 58, False)
 #Rcpm('both')
-#Rcpm('D')
 #Rcpm('Dstar')
 #Rcpm_pp_pPb()
 #total_cross_section()
-#Rcpm_bin_integrated('eta_lept', 'both', True, ['CT18ANLO', 'MSHT20nlo_as118', 'NNPDF40_nlo_pch_as_01180'], 'frag_main_scale')
+#Rcpm_bin_integrated('pTD', 'both', False, ['CT18ANLO', 'ATLASpdf21_T3', 'ABMP16_4_nlo'], 'frag_main_scale')
+#Rcpm_bin_integrated_LO('eta_lept', 'both', ['CT18ANLO', 'ATLASpdf21_T3', 'ABMP16_4_nlo'])
 #Rcpm_pTD_varying_FF_fit('CT18ANLO', 'D', ["KKKS08_opal", "KKKS08_global", "SMSKA19"])
 #Rcpm_pTD_varying_FF_fit_all_uncertainties('CT18ANLO', 'D', ["KKKS08_opal", "SMSKA19", "hymni"])
 #meson_species_ratio_varying_all_uncertainties('minus', ['CT18ANLO', 'MSHT20nlo_as118', 'NNPDF40_nlo_pch_as_01180'], 'KKKS08_opal')
 #MSR_hymn_vs_KKKS08_opal('NNPDF40_nlo_pch_as_01180')
-#Rcpm_LO('both', 'MSHT20nlo_as118', 'minus', 'KKKS08_opal')
-#Rcpm_LO_bin_integrated('pTD', 'both', 'MSHT20nlo_as118')
+#Rcpm_no_errs('both')
+Rcpm_LO('both')
