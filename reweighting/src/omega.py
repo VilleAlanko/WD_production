@@ -1,6 +1,6 @@
 import numpy as np
 
-PDF_set = 'NNPDF40_nlo_pch_as_01180'
+PDF_set = 'NNPDF40_nnlo_as_01180_charmasy'
 which_cross_sections_included = 'both'
 
 num_members = 100

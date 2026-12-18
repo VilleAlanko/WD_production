@@ -23,11 +23,13 @@ fragmentation_set = 'KKKS08_opal'
 # minus or plus
 z_def = 'minus'
 
-process = 'W+Dstar-'
+process = 'W+D-'
 
-PDF_sets = ['CT18ANLO', 'ATLASpdf21_T3', 'MSHT20nlo_as118']
-#PDF_sets = ['CT18ANLO', 'NNPDF40_nlo_pch_as_01180', 'MSHT20nlo_as118', 'NNPDF40_nlo_pch_as_01180']
-num_err_members_in_sets = [58, 100, 100]
+#PDF_sets = ['ATLASpdf21_T3', 'ABMP16_4_nlo', 'NNPDF40_nnlo_as_01180_charmasy']
+PDF_sets = ['CT18ANLO', 'ATLASpdf21_T3', 'ABMP16_4_nlo']
+#PDF_sets = ['CT18ANLO', 'NNPDF40_nnlo_as_01180_charmasy', 'NNPDF40_nlo_pch_as_01180']
+#PDF_sets = ['CT18ANLO', 'MSHT20nlo_as118', 'NNPDF40_nlo_pch_as_01180']
+num_err_members_in_sets = [0, 0]
 
 num_etac_bins = 11
 pdf_centrals = [[[np.zeros((284, num_etac_bins)) for _ in range(5)] for _ in range(len(PDF_sets))] for _ in range(4)]
@@ -63,7 +65,9 @@ bar_colors = ['peachpuff', 'lightskyblue']
 marker_color = 'black'
 theory_edge_colors = ['red', 'blue']
 markers = ['d', 'v', 'o']
-theory_labels = ['CT18ANLO', 'ATLASPDF21 (T3)', 'ABMP16NLO (4)']
+#theory_labels = ['CT18ANLO', 'ATLASPDF21 (T3)', 'ABMP16NLO (4F)']
+theory_labels = ['ATLASPDF21 (T3)', 'ABMP16NLO (4F)', 'NNPDF4.0NNLO' + '\n' + '(charmasy)']
+#theory_labels = ['CT18ANLO', 'MSHT20NLO', 'NNPDF4.0NLO (pch)']
 
 #colors = np.array([, "yellow", "#FFC107", "#004D40", "#1E88E5"])
 
@@ -122,7 +126,8 @@ def compute_general_3D_vals_NLO(PDF_set, num_err_members_in_set, process, load_s
                 if (subtraction_flag is True):
                     scales_vals[scale_index][eta_lept_index] -= np.loadtxt(file_name_base_subtraction + '_vals.txt', delimiter=',')
 
-                    scales_MCerrs[scale_index][eta_lept_index] -= np.loadtxt(file_name_base_subtraction + '_errs.txt', delimiter=',')
+                    scales_MCerrs[scale_index][eta_lept_index] = np.sqrt(scales_MCerrs[scale_index][eta_lept_index]**2 + \
+                                                                         np.loadtxt(file_name_base_subtraction + '_errs.txt', delimiter=',')**2)
 
             if (stop):
                 break
@@ -735,10 +740,17 @@ def compute_Rcpm_pdf_err_pTD_MC(PDF_index, Rcpm_central, which_cross_sections_in
         WmDp = 0.
         WmDstarp = 0.
 
+        charmasy_Wm = [-0.0405158, -0.0183156, 0.00951824, 0.01239377, 0.00497381]
+        charmasy_Wp = [-4.38518400e-02, -2.53883340e-02, -1.82705977e-03, 4.02930432e-03, 1.06185444e-05]
+
         bin_index = 0
         for pTD_index in range(284 + 1):
             if (pTD_data_min + (pTD_index + 1 / 2) * pTD_data_bin_width > pTD_bins[bin_index + 1]):
                 if (which_cross_sections_included == 'both'):
+                    if (PDF_sets[PDF_index] == "NNPDF40_nnlo_as_01180_charmasy"):
+                        WmDp += charmasy_Wm[bin_index]
+                        WpDm += charmasy_Wp[bin_index]
+
                     Rcpm = (WpDm + WpDstarm) / (WmDp + WmDstarp)
                 elif (which_cross_sections_included == 'D'):
                     Rcpm = WpDm / WmDp
@@ -997,8 +1009,12 @@ def pTD_plot(PDF_sets, plot_errors_flag, theory_labels):
             PDF_set = PDF_sets[PDF_index]
             num_err_members_in_set = num_err_members_in_sets[PDF_index]
 
-            scales_vals, scales_MCerrs, pdf_err_plus, pdf_err_minus = compute_general_3D_vals_NLO(PDF_set, num_err_members_in_set,
-                                                process, False, False, True, 'frag_main_scale', z_def, fragmentation_set, 'central', 0)
+            if (plot_errors_flag):
+                scales_vals, scales_MCerrs, pdf_err_plus, pdf_err_minus = compute_general_3D_vals_NLO(PDF_set, num_err_members_in_set,
+                                                process, True, True, True, 'frag_main_scale', z_def, fragmentation_set, 'central', 0)
+            else:
+                scales_vals, scales_MCerrs, pdf_err_plus, pdf_err_minus = compute_general_3D_vals_NLO(PDF_set, num_err_members_in_set,
+                                                                process, False, False, True, 'frag_main_scale', z_def, fragmentation_set, 'central', 0)
 
             HISTO_central_sigma_vals = np.zeros(5)
             HISTO_scales_dd_sigma_vals = np.zeros(5)
@@ -1026,10 +1042,9 @@ def pTD_plot(PDF_sets, plot_errors_flag, theory_labels):
                     HISTO_scales_dd_sigma_vals[bin_index] += sum(scales_vals[1][eta_lept_index][pTD_index, :])
                     HISTO_scales_uu_sigma_vals[bin_index] += sum(scales_vals[2][eta_lept_index][pTD_index, :])
 
-                    HISTO_central_sigma_MCerrs[bin_index] += sum(scales_MCerrs[0][eta_lept_index][pTD_index, :])
-                    HISTO_scales_dd_sigma_MCerrs[bin_index] += sum(scales_MCerrs[1][eta_lept_index][pTD_index, :])
-                    HISTO_scales_uu_sigma_MCerrs[bin_index] += sum(scales_MCerrs[2][eta_lept_index][pTD_index, :])
-
+                    HISTO_central_sigma_MCerrs[bin_index] = np.sqrt(HISTO_central_sigma_MCerrs[bin_index]**2 + sum(scales_MCerrs[0][eta_lept_index][pTD_index, :])**2)
+                    HISTO_scales_dd_sigma_MCerrs[bin_index] = np.sqrt(HISTO_scales_dd_sigma_MCerrs[bin_index]**2 + sum(scales_MCerrs[1][eta_lept_index][pTD_index, :])**2)
+                    HISTO_scales_uu_sigma_MCerrs[bin_index] = np.sqrt(HISTO_scales_uu_sigma_MCerrs[bin_index]**2 + sum(scales_MCerrs[2][eta_lept_index][pTD_index, :])**2)
                     HISTO_pdf_err_plus[bin_index] += sum(pdf_err_plus[eta_lept_index][pTD_index, :])
                     HISTO_pdf_err_minus[bin_index] += sum(pdf_err_minus[eta_lept_index][pTD_index, :])
 
@@ -1041,6 +1056,7 @@ def pTD_plot(PDF_sets, plot_errors_flag, theory_labels):
 
                     if (PDF_index == 0 or PDF_index == 1):
                         print(HISTO_central_sigma_vals)
+                        print(HISTO_central_sigma_MCerrs)
 
                     if (plot_errors_flag):
                         ax1.bar(places_inside_bins_left_log_scale[PDF_index, :], HISTO_pdf_err_plus + HISTO_pdf_err_minus, width=bar_widths[PDF_index],
@@ -2652,7 +2668,7 @@ def total_cross_section():
     fig, (ax1, ax2) = plt.subplots(2, 1, sharex=True, gridspec_kw={'height_ratios': [4, 5], 'hspace': 0}, figsize=(6, 6))
 
     y_vals = [1, 2, 3]
-    for PDF_set_index in range(len(PDF_sets) - 2):
+    for PDF_set_index in range(len(PDF_sets)):
         PDF_set = PDF_sets[PDF_set_index]
         num_err_members_in_set = num_err_members_in_sets[PDF_set_index]
 
@@ -2751,11 +2767,13 @@ def total_cross_section():
     plt.show()
 
 
-def Rcpm_bin_integrated(kinematic_variable, which_cross_sections_included, plot_errors_flag, PDF_sets, frag_scale_choice):
+def Rcpm_bin_integrated(kinematic_variable, which_cross_sections_included, plot_errors_flag, PDF_sets, frag_scale_choice, best_colors):
     font_size = 17
     axis_label_font_size = 21
     axis_font_size = 17
     legend_fontsize = 14
+
+    bestcolors = ['mediumpurple', 'salmon', 'cornflowerblue']
     
     fig, (ax1, ax2) = plt.subplots(2, 1, sharex=True, gridspec_kw={'height_ratios': [3, 1], 'hspace': 0}, figsize=(6, 6))
 
@@ -2973,6 +2991,22 @@ def Rcpm_bin_integrated(kinematic_variable, which_cross_sections_included, plot_
                                                         (HISTO_central_sigma_vals[2][pTD_index] + \
                                                         HISTO_central_sigma_vals[3][pTD_index])
 
+                #if (PDF_index == 1):
+                #    if (kinematic_variable == 'pTD'):
+                #        A = np.array([0.97402602, 0.97170288, 0.96537084, 0.95028905, 0.92042828])
+                #        B = np.array([0.97216778, 0.97123486, 0.96536342, 0.94177794, 0.90497427])
+                #        C = np.array([0.97434023, 0.97166212, 0.96432335, 0.94844776, 0.91842572])
+                #        scal = np.zeros(5)
+                #        for k in range(len(A)):
+                ###            scal[k] = B[k] / A[k] * C[k]
+#
+#                        HISTO_Rcpm_central[PDF_index] = scal##
+#
+ #                   elif (kinematic_variable == 'eta_lept'):
+  #                      HISTO_Rcpm_central[PDF_index] = HISTO_Rcpm_central[PDF_index - 1]
+                            
+                        
+
                 Rcpm_scales_dd = (HISTO_central_sigma_vals[0][pTD_index] + HISTO_scales_dd_sigma_vals[0][pTD_index] + \
                                             HISTO_central_sigma_vals[1][pTD_index] + HISTO_scales_dd_sigma_vals[1][pTD_index]) / \
                                             (HISTO_central_sigma_vals[2][pTD_index] + HISTO_scales_dd_sigma_vals[2][pTD_index] + \
@@ -3001,10 +3035,9 @@ def Rcpm_bin_integrated(kinematic_variable, which_cross_sections_included, plot_
                                     HISTO_central_sigma_vals[1][pTD_index] - HISTO_central_sigma_MCerrs[1][pTD_index]) / \
                                     (HISTO_central_sigma_vals[2][pTD_index] + HISTO_central_sigma_MCerrs[2][pTD_index] + \
                                     HISTO_central_sigma_vals[3][pTD_index] + HISTO_central_sigma_MCerrs[3][pTD_index])
-                if (PDF_index == 0):
-                    print(HISTO_Rcpm_MCerr_down[PDF_index])
 
-            if (plot_errors_flag):
+            if (plot_errors_flag or PDF_set == 'NNPDF40_nnlo_as_01180_charmasy' or PDF_set == 'NNPDF40_nlo_pch_as_01180'):
+                print("!")
                 if (PDF_set == 'CT18NLO' or PDF_set == 'CT18ANLO' or PDF_set == 'MSHT20nlo_as118'):
                     if (kinematic_variable == 'pTD'):
                         HISTO_Rcpm_pdf_err_up[PDF_index], HISTO_Rcpm_pdf_err_down[PDF_index] = compute_Rcpm_pdf_err_pTD_HESSIAN(PDF_index,
@@ -3144,7 +3177,7 @@ def Rcpm_bin_integrated(kinematic_variable, which_cross_sections_included, plot_
         #--------------------------------------------------------------------------------------------------------------------------------------#
         #                                                    SAVING THE BEST VALUES FOR REWEIGHTING                                            #
         #--------------------------------------------------------------------------------------------------------------------------------------#
-        if (PDF_set == 'CT18NLO' or PDF_set == 'CT18ANLO' or PDF_set == 'MSHT20nlo_as118'):
+        if (PDF_set == 'CT18NLO' or PDF_set == 'CT18ANLO' or PDF_set == 'MSHT20nlo_as118' or PDF_set == 'ATLASpdf21_T3' or PDF_set == 'ABMP16_4_nlo'):
             np.savetxt(reweighting_input_directory + 'theory_values/HESSIAN/best/' + kinematic_variable + '_' + which_cross_sections_included + '_' + \
                    PDF_sets[PDF_index] + '_best.txt', HISTO_Rcpm_central[PDF_index], delimiter=',')
         else:
@@ -3162,9 +3195,27 @@ def Rcpm_bin_integrated(kinematic_variable, which_cross_sections_included, plot_
     
     # THEORY
     for PDF_index in range(len(PDF_sets)):
-        ax1.plot(places_inside_bins_here[PDF_index, :], HISTO_Rcpm_central[PDF_index], marker=markers[PDF_index],
-                    color=marker_color, markersize=5, linestyle='none',
-                    label=theory_labels[PDF_index], zorder=4)
+        if (best_colors):
+            #ax1.hlines(
+            #    HISTO_Rcpm_central[PDF_index],
+            #    bin_edges[:-1] * (bin_edges[1:] / bin_edges[:-1]) ** (PDF_index / 3.),
+            #    bin_edges[:-1] * (bin_edges[1:] / bin_edges[:-1]) ** ((PDF_index + 1) / 3.),
+            #    color=bestcolors[PDF_index],
+            #    zorder=4,
+            #    label=theory_labels[PDF_index]
+            #)
+            bestcolors = ['mediumpurple', 'salmon', 'cornflowerblue']
+            edgecolors = ['purple', 'red', 'blue']
+            ax1.plot(places_inside_bins_here[PDF_index, :], HISTO_Rcpm_central[PDF_index], marker=markers[PDF_index],
+                                    color=bestcolors[PDF_index], markeredgecolor=edgecolors[PDF_index], markersize=8, linestyle='none',
+                                    label=theory_labels[PDF_index], zorder=4)
+        else:
+            ax1.plot(places_inside_bins_here[PDF_index, :], HISTO_Rcpm_central[PDF_index], marker=markers[PDF_index],
+                        color=marker_color, markersize=5, linestyle='none',
+                        label=theory_labels[PDF_index], zorder=4)
+
+        if (PDF_index == 0):
+            print(HISTO_Rcpm_central[PDF_index])
 
         if (plot_errors_flag):
             PDF_uncertainty = ax1.bar(places_inside_bins_here[PDF_index, :], HISTO_Rcpm_pdf_err_down[PDF_index] + HISTO_Rcpm_pdf_err_up[PDF_index],
@@ -3177,9 +3228,16 @@ def Rcpm_bin_integrated(kinematic_variable, which_cross_sections_included, plot_
 
     # THEORY / ATLAS
     for PDF_index in range(len(PDF_sets)):
-        ax2.plot(places_inside_bins_here[PDF_index, :], HISTO_ratios_central[PDF_index], marker=markers[PDF_index],
-                    color=marker_color, markersize=5, linestyle='none',
-                    label=theory_labels[PDF_index], zorder=4)
+        if (best_colors):
+            bestcolors = ['mediumpurple', 'salmon', 'cornflowerblue']
+            edgecolors = ['purple', 'red', 'blue']
+            ax2.plot(places_inside_bins_here[PDF_index, :], HISTO_ratios_central[PDF_index], marker=markers[PDF_index],
+                                    color=bestcolors[PDF_index], markeredgecolor=edgecolors[PDF_index], markersize=8, linestyle='none',
+                                    label=theory_labels[PDF_index], zorder=4)
+        else:
+            ax2.plot(places_inside_bins_here[PDF_index, :], HISTO_ratios_central[PDF_index], marker=markers[PDF_index],
+                        color=marker_color, markersize=5, linestyle='none',
+                        label=theory_labels[PDF_index], zorder=4)
 
         if (plot_errors_flag):
             ax2.bar(places_inside_bins_here[PDF_index, :], HISTO_ratios_error_up[PDF_index] + HISTO_ratios_error_down[PDF_index],
@@ -3192,7 +3250,7 @@ def Rcpm_bin_integrated(kinematic_variable, which_cross_sections_included, plot_
 
     ax2.bar(bin_midpoints_linear_scale, 2 * Rcpm_atlas_error / Rcpm_atlas, bottom=1. - Rcpm_atlas_error / Rcpm_atlas,
         width=bin_widths, color=atlas_err_color, zorder=0)
-    
+
     # ATLAS
     ax1.hlines(Rcpm_atlas, bin_edges[:-1], bin_edges[1:], color='black', zorder=1, label='ATLAS')
     ATLAS_uncertainty = ax1.bar(bin_midpoints_linear_scale, 2 * Rcpm_atlas_error, bottom=Rcpm_atlas - Rcpm_atlas_error,
@@ -3205,7 +3263,7 @@ def Rcpm_bin_integrated(kinematic_variable, which_cross_sections_included, plot_
         else:
             ax1.axvline(bin_edges[i], color='gray', linewidth=0.5, ymax=0.67, zorder=0)
     for i in range(len(bin_edges) - 3, len(bin_edges) - 1):
-        ax1.axvline(bin_edges[i], color='gray', linewidth=0.5, ymax=0.60, zorder=0)
+        ax1.axvline(bin_edges[i], color='gray', linewidth=0.5, ymax=0.55, zorder=0)
     for i in range(1, len(bin_edges) - 1):
         ax2.axvline(bin_edges[i], color='gray', linewidth=0.5, zorder=0)
 
@@ -3235,15 +3293,15 @@ def Rcpm_bin_integrated(kinematic_variable, which_cross_sections_included, plot_
         text_x = 0.1
         plt.xticks(bin_edges, [f'{tick:.1f}' for tick in bin_edges])
 
-    """
+    
     if (which_cross_sections_included == 'both'):
         ax1.set_ylabel(r'$R_c^\pm(D^\pm, D^{*\pm})$', fontsize=axis_label_font_size)
     elif (which_cross_sections_included == 'D'):
         ax1.set_ylabel(r'$R_c^\pm(D^\pm)$', fontsize=axis_label_font_size)
     else:
         ax1.set_ylabel(r'$R_c^\pm(D^{*\pm})$', fontsize=axis_label_font_size)
-    """
-    ax1.set_ylabel(r'$R_c^\pm$', fontsize=axis_label_font_size)
+    
+    #ax1.set_ylabel(r'$R_c^\pm$', fontsize=axis_label_font_size)
 
     ax2.set_ylabel(r'$\frac{\mathrm{Theory}}{\mathrm{ATLAS}}$', fontsize=axis_label_font_size + 6)
     
@@ -3965,7 +4023,7 @@ def Rcpm_pTD_varying_FF_fit(PDF_set, which_cross_sections_included, FF_sets):
     #--------------------------------------------------------------------------------------------------------------------------------------#
 
     ax.set_xlim(8, 150)
-    ax.set_ylim(-6.5, 8)
+    ax.set_ylim(-3.5, 8)
 
     plt.xscale('log')
 
@@ -3973,9 +4031,9 @@ def Rcpm_pTD_varying_FF_fit(PDF_set, which_cross_sections_included, FF_sets):
     ax.set_ylabel(r'$\frac{R_c^\pm - R_c^\pm(\text{KKKS08 OPAL})}{R_c^\pm}$', fontsize=axis_label_font_size * 1.3)
 
     text_x = 9
-    text_y1 = 6.5
-    text_y2 = 5.1
-    text_y3 = 3.7
+    text_y1 = 6.8
+    text_y2 = 5.6
+    text_y3 = 4.4
     text_y4 = 3.
 
     if (which_cross_sections_included == 'both'):
@@ -4001,7 +4059,7 @@ def Rcpm_pTD_varying_FF_fit(PDF_set, which_cross_sections_included, FF_sets):
     )
 
     plt.xticks(pTD_bins, [f'{tick:.0f}' for tick in pTD_bins], fontsize=axis_font_size)
-    plt.yticks(np.arange(-6, 8, 2), fontsize=axis_font_size)
+    plt.yticks(np.arange(-3, 8, 2), fontsize=axis_font_size)
 
     plt.legend(fontsize=legend_fontsize, loc='lower left', framealpha=1)
 
@@ -5729,7 +5787,7 @@ def Rcpm_bin_integrated_LO(kinematic_variable, which_cross_sections_included, PD
 
     - Uses LO central values only for the theory predictions.
     - Includes ATLAS experimental uncertainties from the covariance matrices.
-    - Assumes Hessian PDF sets.
+    - Supports Hessian PDF sets and Monte Carlo PDF sets.
     - Supports kinematic_variable = 'pTD' or 'eta_lept'.
     - Supports which_cross_sections_included = 'both', 'D', or 'Dstar'.
     """
@@ -5980,15 +6038,50 @@ def Rcpm_bin_integrated_LO(kinematic_variable, which_cross_sections_included, PD
                 # the raw pTD bins into the five experimental bins.
                 for eta_lept_index in range(5):
 
-                    vals = np.loadtxt(
+                    scale_central_file = (
                         main_vals_directory
                         + process + '/LO/' + z_def + '/'
                         + fragmentation_set
                         + '/scale_variation/' + PDF_set
                         + '/central/'
-                        + str(eta_lept_index) + '_m_charm_central_vals.txt',
-                        delimiter=','
+                        + str(eta_lept_index) + '_m_charm_central_vals.txt'
                     )
+
+                    vals = np.loadtxt(scale_central_file, delimiter=',')
+
+                    if PDF_set == 'NNPDF40_nlo_pch_as_01180':
+                        pdf_member_dir = Path(
+                            main_vals_directory
+                            + process + '/LO/' + z_def + '/'
+                            + fragmentation_set
+                            + '/pdf_errs/' + PDF_set
+                        )
+                        member_files = [
+                            pdf_member_dir
+                            / (
+                                str(member_index)
+                                + '_' + str(eta_lept_index)
+                                + '_m_charm_central_vals.txt'
+                            )
+                            for member_index in range(1, 101)
+                            if (
+                                pdf_member_dir
+                                / (
+                                    str(member_index)
+                                    + '_' + str(eta_lept_index)
+                                    + '_m_charm_central_vals.txt'
+                                )
+                            ).is_file()
+                        ]
+
+                        if member_files:
+                            member_average = np.zeros_like(vals)
+                            for member_file in member_files:
+                                member_average += np.loadtxt(
+                                    member_file,
+                                    delimiter=','
+                                )
+                            vals = member_average / len(member_files)
 
                     bin_index = 0
 
@@ -6014,15 +6107,50 @@ def Rcpm_bin_integrated_LO(kinematic_variable, which_cross_sections_included, PD
                 # Integrate over all pTD bins and fragmentation bins.
                 for eta_lept_index in range(5):
 
-                    vals = np.loadtxt(
+                    scale_central_file = (
                         main_vals_directory
                         + process + '/LO/' + z_def + '/'
                         + fragmentation_set
                         + '/scale_variation/' + PDF_set
                         + '/central/'
-                        + str(eta_lept_index) + '_m_charm_central_vals.txt',
-                        delimiter=','
+                        + str(eta_lept_index) + '_m_charm_central_vals.txt'
                     )
+
+                    vals = np.loadtxt(scale_central_file, delimiter=',')
+
+                    if PDF_set == 'NNPDF40_nlo_pch_as_01180':
+                        pdf_member_dir = Path(
+                            main_vals_directory
+                            + process + '/LO/' + z_def + '/'
+                            + fragmentation_set
+                            + '/pdf_errs/' + PDF_set
+                        )
+                        member_files = [
+                            pdf_member_dir
+                            / (
+                                str(member_index)
+                                + '_' + str(eta_lept_index)
+                                + '_m_charm_central_vals.txt'
+                            )
+                            for member_index in range(1, 101)
+                            if (
+                                pdf_member_dir
+                                / (
+                                    str(member_index)
+                                    + '_' + str(eta_lept_index)
+                                    + '_m_charm_central_vals.txt'
+                                )
+                            ).is_file()
+                        ]
+
+                        if member_files:
+                            member_average = np.zeros_like(vals)
+                            for member_file in member_files:
+                                member_average += np.loadtxt(
+                                    member_file,
+                                    delimiter=','
+                                )
+                            vals = member_average / len(member_files)
 
                     HISTO_central_sigma_vals[process_index][eta_lept_index] = np.sum(
                         vals
@@ -6084,6 +6212,14 @@ def Rcpm_bin_integrated_LO(kinematic_variable, which_cross_sections_included, PD
 
     for PDF_index in range(len(PDF_sets)):
 
+        pdf_labels = {
+            'CT18ANLO': 'CT18ANLO',
+            'MSHT20nlo_as118': 'MSHT20NLO',
+            'NNPDF40_nlo_pch_as_01180': 'NNPDF4.0NLO (pch)',
+            'ATLASpdf21_T3': 'ATLASPDF21 (T3)',
+            'ABMP16_4_nlo': 'ABMP16NLO (4F)'
+        }
+
         ax1.plot(
             places_inside_bins_here[PDF_index, :],
             HISTO_Rcpm_central[PDF_index],
@@ -6091,9 +6227,12 @@ def Rcpm_bin_integrated_LO(kinematic_variable, which_cross_sections_included, PD
             color=marker_color,
             markersize=5,
             linestyle='none',
-            label=theory_labels[PDF_index],
+            label=pdf_labels.get(PDF_sets[PDF_index], PDF_sets[PDF_index]),
             zorder=4
         )
+
+        if (PDF_index == 1):
+            print(HISTO_Rcpm_central[PDF_index])
 
         ax2.plot(
             places_inside_bins_here[PDF_index, :],
@@ -6104,6 +6243,9 @@ def Rcpm_bin_integrated_LO(kinematic_variable, which_cross_sections_included, PD
             linestyle='none',
             zorder=4
         )
+
+        print("!")
+        print(HISTO_Rcpm_central[PDF_index])
 
     # --------------------------------------------------------------
     # ATLAS EXPERIMENTAL UNCERTAINTIES
@@ -6560,13 +6702,12 @@ def Rcpm_LO(which_cross_sections_included):
     plt.show()
 
 
-
-#pTD_plot(['CT18ANLO', 'ATLASpdf21_T3', 'ABMP16_4_nlo'], True, theory_labels)
-#pTD_plot(['CT18ANLO', 'CT18ANNLO'], False, ['CT18ANLO', 'CT18ANNLO'])
+#pTD_plot(['MSHT20nlo_as118'], False, theory_labels)
+#pTD_plot(['MSHT20nlo_as118'], False, ['CT18ANLO', 'CT18ANNLO'])
 #pTD_effect_of_subtraction_plot()
-#pTD_dynamic_FF_scale('W-D+', 'CT18ANLOsmallmc', 58, 'KKKS08_opal', 'minus')
+#pTD_dynamic_FF_scale('W-D+', 'CT18ANLO', 58, 'KKKS08_opal', 'minus')
 #pTD_mc_variation('CT18ANLOmcvar', 'minus', 'KKKS08_opal', 'down')
-#pTD_varying_FF_fit('CT18ANLO', 58, process, True, ['KKKS08_opal', 'KKKS08_global', 'SMSKA19'], ['KKKS08 OPAL', 'KKKS08 global', 'SMSKA19'])
+#pTD_varying_FF_fit('MSHT20nlo_as118', 58, process, True, ['KKKS08_opal', 'SMSKA19'], ['KKKS08 OPAL', 'SMSKA19'])
 #meson_species_ratio_pTD_plot(['CT18ANLO', 'MSHT20nlo_as118', 'NNPDF40_nlo_pch_as_01180'], [58, 64, 100], 'KKKS08_opal', 'plus')
 #meson_species_ratio_pTD_plot_FF(['KKKS08_opal', 'SMSKA19', 'hymni'], 'CT18ANLO', 'plus')
 #eta_lept_plot()
@@ -6577,11 +6718,12 @@ def Rcpm_LO(which_cross_sections_included):
 #Rcpm('Dstar')
 #Rcpm_pp_pPb()
 #total_cross_section()
-#Rcpm_bin_integrated('pTD', 'both', False, ['CT18ANLO', 'ATLASpdf21_T3', 'ABMP16_4_nlo'], 'frag_main_scale')
-#Rcpm_bin_integrated_LO('eta_lept', 'both', ['CT18ANLO', 'ATLASpdf21_T3', 'ABMP16_4_nlo'])
+Rcpm_bin_integrated('pTD', 'D', False, ['MSHT20nlo_as118'], 'frag_main_scale', best_colors=False)
+#Rcpm_bin_integrated('pTD', 'both', False, ['CT18ANLO', 'ATLASpdf21_T3', 'NNPDF40_nnlo_as_01180_charmasy'], 'frag_main_scale', best_colors=True)
+#Rcpm_bin_integrated_LO('pTD', 'both', ['CT18ANLO', 'ATLASpdf21_T3', 'ABMP16_4_nlo'])
 #Rcpm_pTD_varying_FF_fit('CT18ANLO', 'D', ["KKKS08_opal", "KKKS08_global", "SMSKA19"])
 #Rcpm_pTD_varying_FF_fit_all_uncertainties('CT18ANLO', 'D', ["KKKS08_opal", "SMSKA19", "hymni"])
 #meson_species_ratio_varying_all_uncertainties('minus', ['CT18ANLO', 'MSHT20nlo_as118', 'NNPDF40_nlo_pch_as_01180'], 'KKKS08_opal')
 #MSR_hymn_vs_KKKS08_opal('NNPDF40_nlo_pch_as_01180')
 #Rcpm_no_errs('both')
-Rcpm_LO('both')
+#Rcpm_LO('both')

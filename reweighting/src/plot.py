@@ -1041,13 +1041,13 @@ def weights(PDF_set, which_cross_sections_included, tolerance):
         else:
             print(i + 1, weights[i])
 
-    X = np.arange(1, 32.01, 1)
+    X = np.arange(1, 29.01, 1)
 
     plt.scatter(X, weights, color='black')
 
     plt.plot([-1, 60], [0, 0], color='black', zorder=0)
 
-    plt.xlim(0, 33)
+    plt.xlim(0, 30)
 
     plt.xlabel(r'PDF member')
     plt.ylabel('Weight', fontsize=axis_label_font_size)
@@ -1398,9 +1398,9 @@ def Rcpm_approximation_v2(PDF_set, which_cross_sections_included, tolerances, co
     plt.savefig('plots/Rcpm_approximation/' + PDF_set + '_' + which_cross_sections_included + '.pdf')
     plt.show()
 
-#PDF_set = 'MSHT20nlo_as118'
+PDF_set = 'MSHT20nlo_as118'
 #PDF_set = 'NNPDF40_nlo_pch_as_01180'
-PDF_set = 'CT18ANLO'
+#PDF_set = 'CT18ANLO'
 which_cross_sections_included = 'both'
 
 #ratio_HESSIAN(PDF_set, which_cross_sections_included, [[1, 1], [3, 0], [21, 0], [1, 0]],
@@ -1431,14 +1431,14 @@ which_cross_sections_included = 'both'
 #absolute('3.16', 'both', [1, 1, 3, 3, 21], [1, 0, 1, 0, 0])
 #Rcpm_approximation(PDF_set, which_cross_sections_included, ['3.16', '1'], ['red', 'blue'],
 #                 [r'$t = \sqrt{10}$', r'$t = 1$'])
-Rcpm_approximation_sp_sm(PDF_set, which_cross_sections_included, ['3.16', '1'], ['red', 'blue'],
-                [r'$t = \sqrt{10}$', r'$t = 1$'], 'CT18ANLO')
+#Rcpm_approximation_sp_sm(PDF_set, which_cross_sections_included, ['3.16', '1'], ['red', 'blue'],
+#                [r'$t = \sqrt{10}$', r'$t = 1$'], 'MSHT20NLO')
 #Rcpm_approximation_ratio(PDF_set, which_cross_sections_included, ['3.16', '1', '0.3', '0.01', '0.001'], ['red', 'green', 'blue', 'orange', 'purple', 'pink'],
 #                   [r'$t = \sqrt{10}$', r'$t = 1$', r'$t = 0.3$', r'$t = 0.01$', r'$t = 0.001$', r'$t = 0.0001$'])
 #Rcpm_approximation_v2(PDF_set, which_cross_sections_included, ['3.16', '1', '0.3'], ['red', 'green', 'blue', 'orange', 'purple', 'pink'],
 #                   [r'$t = \sqrt{10}$', r'$t = 1$', r'$t = 0.3$', r'$t = 0.01$', r'$t = 0.001$', r'$t = 0.0001$'])
+Rcpm_OLD_and_NEW_and_DATA('eta_lept', which_cross_sections_included, '1')
 #Rcpm_OLD_and_NEW_and_DATA('eta_lept', which_cross_sections_included, '1')
-#Rcpm_OLD_and_NEW_and_DATA('pTD', which_cross_sections_included, '1')
 #strangeness_asymmetry(PDF_set, which_cross_sections_included, True, '3.16')
-#weights(PDF_set, which_cross_sections_included, '3.16')
+#weights('CT18ANLO', 'both', '3.16')
 

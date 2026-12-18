@@ -12,7 +12,7 @@ mpl.rcParams['text.latex.preamble'] = r'''
 \usepackage{xcolor}
 '''
 
-fontsize = 17
+fontsize = 16
 axis_label_font_size = 19
 axis_font_size = 14
 legend_fontsize = 14
@@ -47,6 +47,10 @@ for eta_lept_index in range(5):
 
 smallmc = np.array([11.65841617, 12.44684877, 11.04695346, 4.16169237, 0.75769082])
 normal = np.array([11.64387262, 12.45569112, 11.03653085, 4.15223348, 0.75066562])
+
+smallmc_mcerr = np.array([0.00606502, 0.00599402, 0.00436277, 0.00132736, 0.00022746])
+normal_mcerr = np.array([0.0207831, 0.03127458, 0.03513346, 0.01337436, 0.00353389])
+normal_mcerr_rel = normal_mcerr / normal
 #normal = np.array([[11.64358993, 12.45515459, 11.03521986, 4.14861317, 0.74940631]])
 
 print(normal)
@@ -58,13 +62,13 @@ normal_no_large_log = np.array([10.44019221, 10.69029741, 8.76106419, 2.99114801
 ratio1 = smallmc / normal
 ratio2 = smallmc_no_large_log / normal_no_large_log
 
-
-
-
 fig, ax = plt.subplots(figsize=(6, 4.5))
 
+print(ratio1)
 ax.hlines(ratio1, pTD_bins[:-1], pTD_bins[1:], zorder=3, color='red', label=r'$\mu_\text{frac} = M_W$')
-ax.hlines(ratio2, pTD_bins[:-1], pTD_bins[1:], zorder=3, color='blue', label=r'$\mu_\text{frac} = M_W$' + '\n' + r'$(\text{large log double-counted})$')
+ax.hlines(ratio2, pTD_bins[:-1], pTD_bins[1:], zorder=3, color='blue', label=r'$\mu_\text{frac} = M_W$' + '\n' + r'$(\text{large log}$' + '\n' + r'$\text{double-counted})$')
+#ax.bar(pTD_bins[:-1], 2*normal_mcerr_rel, width=np.diff(pTD_bins), bottom=1-normal_mcerr_rel, align='edge', alpha=0.3, color='gray', zorder=2)
+#ax.bar(pTD_bins[:-1], 2. * smallmc_mcerr / normal, width=np.diff(pTD_bins), bottom=(smallmc - smallmc_mcerr) / normal, align='edge', alpha=0.3, color='red', zorder=2)
 
 plt.plot([8, 150], [1, 1], color='black', zorder=0)
 
@@ -84,19 +88,28 @@ ax.tick_params(
     labelsize=axis_font_size
 )
 
-for i in range(1, len(pTD_bins) - 1):
-    ax.axvline(pTD_bins[i], color='gray', linewidth=0.5, ymax=0.7, zorder=0)
+for i in range(1, len(pTD_bins) - 3):
+    ax.axvline(pTD_bins[i], color='gray', linewidth=0.5, ymax=0.472, zorder=0)
+
+for i in range(len(pTD_bins) - 3, len(pTD_bins) - 1):
+    ax.axvline(pTD_bins[i], color='gray', linewidth=0.5, ymax=0.55, zorder=0)
 
 plt.xticks(pTD_bins, [f'{tick:.0f}' for tick in pTD_bins])
 
 plt.xlim(8, 150)
-ax.set_ylim(0.93, 1.05)
+ax.set_ylim(0.93, 1.099)
+plt.yticks([0.94, 0.96, 0.98, 1., 1.02, 1.04, 1.06, 1.08])
 
 text_x = 9
-text_y1 = 1.04
-text_y2 = 1.03
+text_y1 = 1.08
+text_y2 = 1.06
+text_y3 = 1.04
+text_y4 = 1.02
 
-ax.text(text_x, text_y1, 'CT18ANLO', fontsize=fontsize)
+ax.text(text_x, text_y1, r'$W^-D^+$ \quad OS-SS', fontsize=fontsize)
+ax.text(text_x, text_y2, r'$\sqrt{s} = 13$ TeV', fontsize=fontsize)
+ax.text(text_x, text_y3, 'CT18ANLO', fontsize=fontsize)
+ax.text(text_x, text_y4, r'KKKS08 OPAL', fontsize=fontsize)
 
 ax.legend(loc='upper right', fontsize=legend_fontsize)
 plt.tight_layout()

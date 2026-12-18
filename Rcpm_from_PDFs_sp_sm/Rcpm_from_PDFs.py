@@ -23,22 +23,24 @@ def Rcpm(x, PDF_fit, mu_fact, valence_s_flag):
     xsp = PDF_fit.xfxQ(3, x, mu_fact) + PDF_fit.xfxQ(-3, x, mu_fact)
     xsm = PDF_fit.xfxQ(3, x, mu_fact) - PDF_fit.xfxQ(-3, x, mu_fact)
     if (valence_s_flag == 'on'):
-        return 1. - (epsilon * xdm + xsm) / xsp
+        return 1. - 2. * (epsilon * xdm + xsm) / xsp
     else:
-        return 1. - epsilon * xdm / xsp
+        return 1. - 2 * epsilon * xdm / xsp
 
 
 font_size = 21
-legend_font_size = 19
+legend_font_size = 17.7
 axis_label_font_size = 25
 axis_font_size = 19
 
 valence_s_flags = ['on']
-PDF_fits = ['CT18ANLO', 'ATLASpdf21_T3', 'ABMP16_4_nlo']
-PDF_labels = ['CT18ANLO', 'ATLASPDF21 (T3)', 'ABMP16NLO (4F)']
-#num_err_members = [58, 52, 29]
-num_err_members = [0, 0, 0]
-fitting_methods = ['Hessian', 'Hessian', 'Hessian', 'MC']
+#PDF_fits = ['CT18ANLO', 'MSHT20nlo_as118', 'NNPDF40_nlo_pch_as_01180']
+#PDF_labels = ['CT18ANLO', 'MSHT20NLO', 'NNPDF4.0NLO (pch)']
+PDF_fits = ['ATLASpdf21_T3', 'ABMP16_4_nlo', 'NNPDF40_nnlo_as_01180_charmasy']
+PDF_labels = ['ATLASPDF21 (T3)', 'ABMP16NLO (4F)', 'NNPDF4.0NNLO (charmasy)']
+num_err_members = [52, 29, 100]
+#num_err_members = [58, 64, 100]
+fitting_methods = ['Hessian', 'Hessian', 'MC']
 colors = ['mediumpurple', 'salmon', 'cornflowerblue', 'orange']
 zorders = [4, 3, 2, 1]
 N = 1000
@@ -66,7 +68,16 @@ for valence_s_flag in valence_s_flags:
             err_plus = 0.
             err_minus = 0.
 
-            if (fitting_methods[PDF_fit_index] == "Hessian"):
+            if (PDF_fit == 'ABMP16_4_nlo'):
+                for j in range(1, int(num_err_members[PDF_fit_index]) + 1):
+                    err_plus += (member_vals[j] - member_vals[0])**2
+                    err_minus += (member_vals[j] - member_vals[0])**2
+                    
+                errs_up[i] = np.sqrt(err_plus)
+                errs_down[i] = np.sqrt(err_minus)
+
+                vals[i] = member_vals[0]
+            elif (fitting_methods[PDF_fit_index] == "Hessian"):
                 for j in range(1, int(num_err_members[PDF_fit_index] / 2) + 1):
                     plus_member = 2 * j - 1
                     minus_member = 2 * j
@@ -98,6 +109,7 @@ for valence_s_flag in valence_s_flags:
                         color=colors[PDF_fit_index], label=PDF_labels[PDF_fit_index])
 
     ax.set_xlim(1e-2, 1e-1)
+    ax.set_ylim(0.41, 1.1)
     ax.set_xscale('log')
     ax.xaxis.set_major_locator(ticker.FixedLocator([1e-2, 1e-1]))
     ax.xaxis.set_minor_locator(ticker.LogLocator(base=10.0, subs=np.arange(2, 10)*0.1))
@@ -112,10 +124,9 @@ for valence_s_flag in valence_s_flags:
     else:
         ax.set_ylabel(r'$1 - 2\epsilon d_- / s_+$', fontsize=axis_label_font_size)
     
-    ax.set_ylim(0.861, 1)
-    plt.text(1e-2 * 1.08, 0.927, r'$\mu_\text{fact} = M_W$', fontsize=font_size)
-    plt.text(1e-2 * 1.08, 0.912, r'$68\% \text{ C.L. PDF errors}$', fontsize=font_size)
-    plt.legend(loc='lower left', fontsize=legend_font_size)
+    plt.text(1e-2 * 1.08, 0.72, r'$\mu_\text{fact} = M_W$', fontsize=font_size)
+    plt.text(1e-2 * 1.08, 0.65, r'$68\% \text{ C.L. PDF errors}$', fontsize=font_size)
+    plt.legend(loc='lower left', fontsize=legend_font_size, framealpha=1)
     plt.tight_layout()
     plt.savefig('Rcpm_from_PDFs_valence_s_' + valence_s_flag + '.pdf')
     plt.show()
